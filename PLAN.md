@@ -1,101 +1,121 @@
-# CloudDrivebyVibe — React Native App Planning (App-Only Phase)
+# CloudDrivebyVibe — React Native Cloud Storage App Planning
 
-> Goal: Build a **standalone** cloud-drive style mobile app (Android + iOS) without reliance on Google Drive/OneDrive. Backend will be added later on **Azure**. For now, focus on **local app architecture, UI, offline file management, and future-ready interfaces**.
-
----
-
-## 1) Product Scope (Phase 1: App Only)
-
-### Core MVP Features
-- Local file manager (browse, create folders, rename, delete)
-- Local file import (from device picker)
-- Local file preview (images, PDF, text)
-- Local file search
-- Light/dark theme **from system** (default)
-- Basic settings screen (storage usage, app info)
-
-### Out of Scope (Phase 1)
-- Cloud sync
-- Sharing with external users
-- Authentication / accounts
-- Azure backend integration (Phase 2+)
+> **Goal:** Build a **standalone** cloud storage mobile app (Android + iOS). **Phase 1** is app-only (local storage + UI), **Phase 2** adds Azure backend + sync. The plan aligns with **standard cloud storage apps** (Google Drive/Dropbox/OneDrive) while staying independent.
 
 ---
 
-## 2) Tech Stack
+## 1) Product Scope (Standard Cloud Storage App Parity)
+
+### Phase 1 — App-Only MVP (Local-First)
+**Core features typical in cloud storage apps (local-only initially):**
+- File manager: list, create folders, rename, move, delete
+- File import: device picker + camera/gallery
+- File preview: images, PDF, text (basic)
+- Quick actions: share (local), copy path, open with
+- Search across files/folders
+- Favorites (local tag)
+- Recents
+- Storage usage (local)
+- System theme (light/dark)
+
+### Phase 2 — Cloud Sync (Azure)
+- Auth (Azure AD B2C or custom)
+- Cloud file sync (upload/download)
+- Conflict resolution
+- Background sync
+- Cloud search
+- Share links (view/download)
+
+### Phase 3 — Pro Features
+- Offline pinned files
+- Collaboration (shared folders)
+- Advanced preview (docx/xlsx, media)
+- Version history + restore
+
+---
+
+## 2) UX Reference (Standard Apps)
+**Navigation:**
+- Bottom tabs: **Home**, **Files**, **Search**, **Favorites**, **Settings**
+
+**Home screen widgets:**
+- Recent files
+- Quick upload button
+- Storage usage
+
+**Files screen:**
+- Folder tree + list
+- Multi-select actions
+
+**Search:**
+- Global search
+- Filters: type, date, size
+
+**Settings:**
+- Storage, theme, account (Phase 2)
+
+---
+
+## 3) Tech Stack
 - **React Native** (TypeScript)
 - Navigation: `@react-navigation/native` + stack/tabs
-- State management: Context + Reducer (later upgrade to Zustand/Redux if needed)
-- Local storage:
-  - File system: `react-native-fs` (or `expo-file-system` if using Expo)
-  - Metadata indexing: SQLite (`react-native-sqlite-storage`) or MMKV
+- State management: Context + Reducer (upgrade to Zustand/Redux later)
+- File system: `react-native-fs`
 - File picker: `react-native-document-picker`
-- Theming: `react-native-appearance` or RN `useColorScheme`
+- Metadata index: SQLite (`react-native-sqlite-storage`) or MMKV
+- Theming: RN `useColorScheme`
 
 ---
 
-## 3) Folder Structure (App)
+## 4) App Folder Structure (Planned)
 ```
 cloud-drive-by-vibe/
   app/
     App.tsx
     src/
       assets/
-        icons/
-        images/
       components/
-        Button/
-          Button.tsx
-          styles.ts
         FileListItem/
-          FileListItem.tsx
-          styles.ts
         FolderListItem/
-          FolderListItem.tsx
-          styles.ts
+        QuickActionBar/
         EmptyState/
-          EmptyState.tsx
-          styles.ts
+        SearchBar/
       config/
         constants.ts
       hooks/
         useTheme.ts
         useFileSearch.ts
+        useStorageUsage.ts
       navigation/
         RootNavigator.tsx
         TabsNavigator.tsx
-        types.ts
       screens/
         Home/
-          HomeScreen.tsx
-          styles.ts
+        Files/
         Folder/
-          FolderScreen.tsx
-          styles.ts
         Search/
-          SearchScreen.tsx
-          styles.ts
+        Favorites/
         Settings/
-          SettingsScreen.tsx
-          styles.ts
         Preview/
-          PreviewScreen.tsx
-          styles.ts
       services/
         fileSystem/
           fileSystem.ts
+          fileOps.ts
           indexer.ts
           types.ts
         storage/
           metadataStore.ts
+        sync/        # Phase 2 placeholder
+          syncEngine.ts
+          queue.ts
       theme/
         colors.ts
         typography.ts
         spacing.ts
-        index.ts
       utils/
         format.ts
         permissions.ts
+        mime.ts
       types/
         file.ts
   ios/
@@ -104,102 +124,84 @@ cloud-drive-by-vibe/
 
 ---
 
-## 4) File & Function-Level Breakdown
+## 5) File & Function-Level Details (Phase 1)
 
 ### `App.tsx`
-- Wrap navigation + theme provider
-- Load system theme
+- Initialize theme + navigation
 
-### `src/theme/index.ts`
-- Export theme object based on system scheme
-
-### `src/hooks/useTheme.ts`
-- `useTheme()` returns colors, spacing, typography
-
-### `src/services/fileSystem/fileSystem.ts`
+### `services/fileSystem/fileSystem.ts`
 - `getRootDir()`
 - `listFiles(path)`
 - `createFolder(path, name)`
+- `moveItem(src, dest)`
 - `renameItem(path, newName)`
 - `deleteItem(path)`
 - `importFile(fileUri, destPath)`
 
-### `src/services/fileSystem/indexer.ts`
-- Builds local metadata index for fast search
+### `services/fileSystem/indexer.ts`
 - `indexAllFiles(rootPath)`
-- `searchIndex(query)`
+- `searchIndex(query, filters)`
+- `updateIndexOnChange()`
 
-### `src/services/storage/metadataStore.ts`
-- SQLite/MMKV wrapper
+### `services/storage/metadataStore.ts`
 - `saveItem(meta)`
 - `getItem(id)`
 - `queryItems(filters)`
+- `saveRecent(fileId)`
+- `toggleFavorite(fileId)`
 
-### `src/screens/Home/HomeScreen.tsx`
-- Lists root folders/files
-- Action buttons: create folder, import file
+### `screens/Home`
+- Recent files + quick upload
 
-### `src/screens/Folder/FolderScreen.tsx`
-- Lists contents of a folder
+### `screens/Files`
+- Full file browser with multi-select
 
-### `src/screens/Search/SearchScreen.tsx`
-- Search across indexed metadata
+### `screens/Favorites`
+- Favorite list
 
-### `src/screens/Preview/PreviewScreen.tsx`
-- File preview (image/pdf/text)
+### `screens/Search`
+- Global search + filters
 
-### `src/screens/Settings/SettingsScreen.tsx`
-- Storage usage info
-- App version
-
-### `src/components/FileListItem`
-- Shows file name, size, last modified
+### `screens/Preview`
+- Image/PDF/Text preview
 
 ---
 
-## 5) UX Flow (Phase 1)
-- **Launch → Home** (root directory)
-- **Tap folder** → Folder screen
-- **Tap file** → Preview screen
-- **Search tab** → Search results
-- **Settings tab** → Storage + app info
+## 6) Phase Plan
 
----
+### Phase 1 — App-Only MVP
+- RN setup + navigation + theme
+- Local file manager + preview
+- Index + search
+- Recents + favorites
+- Storage usage
 
-## 6) Phased Plan
+### Phase 2 — Azure Backend
+- Auth
+- Cloud storage + sync engine
+- Conflict resolution
+- Share links
 
-### Phase 1 — App-Only MVP (No Backend)
-- Setup RN project + navigation
-- Build file system services
-- Build UI screens & components
-- Implement local indexing + search
-- Theming from system
-
-### Phase 2 — Backend Foundation (Azure)
-- Azure Storage Blob integration
-- Auth (Azure AD B2C or custom)
-- Sync service (upload/download)
-
-### Phase 3 — Advanced Features
-- Sharing links
-- Collaboration
+### Phase 3 — Advanced
 - Offline-first sync
+- Sharing & collaboration
+- Version history
 
 ---
 
-## 7) Next Steps (Actionable)
-1. Confirm RN workflow: Expo vs bare React Native
-2. Create repo structure + baseline project setup
-3. Implement file system helpers
-4. Build UI skeleton
+## 7) Open Decisions
+- Expo vs bare RN
+- SQLite vs MMKV for metadata
+- Preview libs (PDF/doc)
 
 ---
 
-## Open Decisions
-- Expo or bare RN?
-- SQLite vs MMKV for metadata index
-- Preview libs (PDF/Doc)
+## Next Steps
+1. Confirm RN workflow (Expo/bare)
+2. Setup repo structure + scaffold RN app
+3. Implement local file manager + indexer
+4. Build UI skeleton (Home/Files/Search)
 
 ---
 
-**Status:** App-only Phase 1 plan ready. Backend (Azure) to be planned in Phase 2.
+**Status:** Plan updated to match standard cloud storage app behavior while keeping Phase 1 local-only.
